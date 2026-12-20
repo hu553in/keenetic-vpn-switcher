@@ -15,7 +15,7 @@ Private Telegram bot for switching selected Keenetic devices between VPN and non
 
 - Python 3.15 or newer
 - `uv`
-- Make and Bun for repository tooling
+- Make
 - Telegram bot token
 - Keenetic router credentials
 - Existing Keenetic policies for VPN and non-VPN routing
@@ -85,24 +85,17 @@ Open `/start` in Telegram, choose a device, then choose the VPN action.
 
 ## Development
 
+Requires Make, Bun, `lefthook`, `actionlint`, and `cog`.
+
 ```bash
-bunx lefthook install
+make install-deps
+lefthook install
 make check
 ```
 
-Run `make check-fix` to apply automatic fixes and then run the checks.
+Run `make check-fix` to apply supported fixes before the full check, or `make check-static`
+(`make check-static-fix`) for offline static checks.
 
-Focused checks:
+## License
 
-```bash
-make lint
-make lint-fix
-make check-hooks
-make check-types
-make check-deps
-make check-vulns
-make check-unused
-make check-security
-make check-config
-make check-workflows
-```
+[MIT](LICENSE)
