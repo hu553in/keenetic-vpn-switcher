@@ -71,7 +71,8 @@ jobs:
             [ "$(id -un)" = app ]
             [ "$(pwd)" = /app ]
             /app/.venv/bin/python --version
-            /app/.venv/bin/python -c 'import telegram, requests'
+            BOT_TOKEN=1:test ROUTER_PASSWORD=test ALLOWED_USER_IDS=1 DEVICES_JSON='[["test","00:00:00:00:00:00"]]' \
+              /app/.venv/bin/python -c 'import main; main.build_application()'
 
   publish:
     needs: check
