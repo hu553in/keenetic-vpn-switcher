@@ -149,6 +149,11 @@ async def handle_action_callback(query, data: str, user_id: int | str) -> None:
         return
 
     _, index_str, action = parts
+    if action not in {"on", "off"}:
+        await query.answer()
+        LOGGER.warning("User %s triggered unknown action payload %r", user_id, data)
+        return
+
     device_index = parse_device_index(f"action:{index_str}")
     if device_index is None:
         await query.answer()

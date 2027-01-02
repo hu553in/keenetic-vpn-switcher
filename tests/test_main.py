@@ -681,6 +681,27 @@ def test_action_callback_malformed_parts_answers_without_edit_or_router_call(
     assert fake_router.state.requests_log == []
 
 
+@pytest.mark.parametrize("data", ["action:0:invalid", "action:0:", "action:0:ON"])
+def test_action_callback_rejects_unknown_action_without_edit_or_router_call(
+    data: str,
+    fake_router: FakeKeeneticServer,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    app, telegram_req = make_bot_app(monkeypatch)
+    update = make_callback_update(app.bot, user_id=ALLOWED_USER_ID, data=data)
+
+    with caplog.at_level(logging.WARNING, logger=main.LOGGER.name):
+        dispatch_update(app, update)
+
+    assert fake_router.state.requests_log == []
+    assert telegram_req.calls == [("answerCallbackQuery", {"callback_query_id": "cb-1"})]
+    assert any(
+        record.levelno == logging.WARNING and data in record.getMessage()
+        for record in caplog.records
+    )
+
+
 def test_action_callback_unknown_device_reports_error_without_router_call(
     fake_router: FakeKeeneticServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
