@@ -2,14 +2,9 @@
 
 [![CI](https://github.com/hu553in/keenetic-vpn-switcher/actions/workflows/ci.yml/badge.svg)](https://github.com/hu553in/keenetic-vpn-switcher/actions/workflows/ci.yml)
 
-Private Telegram bot for switching selected Keenetic devices between VPN and non-VPN policies.
-
-## What it does
-
-- Shows configured devices in Telegram
-- Applies the VPN or non-VPN Keenetic policy to the selected MAC address
-- Saves the router configuration after every successful change
-- Restricts access to configured Telegram user IDs
+Private Telegram bot that lists configured devices, applies the selected Keenetic VPN or non-VPN
+routing policy by MAC address, and saves the router configuration. Only listed Telegram user IDs can
+make changes.
 
 ## Requirements
 
@@ -35,11 +30,9 @@ Published image:
 docker pull ghcr.io/hu553in/keenetic-vpn-switcher:latest
 ```
 
-`latest` follows `main`; `sha-*` tags identify commits. Pin
+CI publishes pushes to `main`. Manual runs only check the image unless you select `publish` on
+`main`. Use `latest` for `main`, `sha-*` for a commit, or pin
 `ghcr.io/hu553in/keenetic-vpn-switcher@sha256:<digest>` for an immutable deployment.
-
-Manual CI runs check the image by default. To publish manually, run CI on `main` with `publish`
-enabled.
 
 Local image:
 
@@ -60,7 +53,7 @@ docker build -t keenetic-vpn-switcher .
 | `VPN_POLICY_NAME`    | No       | `Policy0`            | Policy applied when VPN is enabled  |
 | `NO_VPN_POLICY_NAME` | No       | `Policy1`            | Policy applied when VPN is disabled |
 
-Edit the generated `.env`; `.env.example` contains every supported variable and its default.
+Set the four required values in `.env`.
 
 ## Usage
 
@@ -72,11 +65,12 @@ uv run --locked --no-dev --env-file .env python3 main.py
 
 Docker:
 
-In `.env`, remove the outer single quotes from `DEVICES_JSON`, keeping the JSON double quotes.
-`docker run --env-file` passes values literally; the local `uv` command needs the outer quotes.
+Copy `.env` to `.env.docker` with private permissions (`umask 077`) and remove only the outer single
+quotes around `DEVICES_JSON` (keeping the original `.env` for `uv`). `docker run --env-file` passes
+values literally.
 
 ```bash
-docker run --rm --env-file .env ghcr.io/hu553in/keenetic-vpn-switcher:latest
+docker run --rm --env-file .env.docker ghcr.io/hu553in/keenetic-vpn-switcher:latest
 ```
 
 Replace the published image name with `keenetic-vpn-switcher` to run the local image.
@@ -85,16 +79,15 @@ Open `/start` in Telegram, choose a device, then choose the VPN action.
 
 ## Development
 
-Requires Make, Bun, `lefthook`, `actionlint`, `shellcheck`, and `cog`.
+Requires Make, Bun, `lefthook`, `actionlint`, and `shellcheck`.
 
 ```bash
 make install-deps
-lefthook install
 make check
 ```
 
-Run `make check-fix` to apply supported fixes before the full check. For static checks only, use
-`make check-static` or `make check-static-fix`.
+Run `make check-static` to skip the vulnerability audit and tests. Append `-fix` to either target to
+apply fixes first. For optional Git hooks, install Cocogitto (`cog`) and run `lefthook install`.
 
 ## License
 

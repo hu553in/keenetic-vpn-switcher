@@ -5,10 +5,12 @@ Thumbs.db
 !.env.example
 !.env.example.*
 .venv/
+.pytest_cache/
 .ruff_cache/
 .vscode/
 .idea/
 *.iml
 __pycache__/
 
+.coverage
 *.py[cod]

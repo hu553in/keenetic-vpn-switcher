@@ -3,7 +3,7 @@ import hashlib
 import logging
 
 import requests
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Message, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
@@ -117,21 +117,14 @@ async def show_device_menu(message, prompt: str = "🔄 Select a device:") -> No
     await message.reply_text(f"{prompt}", reply_markup=build_device_keyboard())
 
 
-async def edit_or_reply_device_menu(update: Update, prompt: str = "🔄 Select a device:") -> None:
-    query = update.callback_query
-    if query is not None:
-        await query.edit_message_text(prompt, reply_markup=build_device_keyboard())
-        return
-
-    message = update.effective_message
-    if isinstance(message, Message):
-        await show_device_menu(message, prompt)
+async def edit_device_menu(query, prompt: str = "🔄 Select a device:") -> None:
+    await query.edit_message_text(prompt, reply_markup=build_device_keyboard())
 
 
-async def handle_back_callback(query, user_id: int | str, update: Update) -> None:
+async def handle_back_callback(query, user_id: int | str) -> None:
     LOGGER.info("User %s navigated back to device menu", user_id)
     await query.answer()
-    await edit_or_reply_device_menu(update)
+    await edit_device_menu(query)
 
 
 async def handle_device_callback(query, data: str, user_id: int | str) -> None:
@@ -149,7 +142,7 @@ async def handle_device_callback(query, data: str, user_id: int | str) -> None:
     )
 
 
-async def handle_action_callback(query, data: str, user_id: int | str, update: Update) -> None:
+async def handle_action_callback(query, data: str, user_id: int | str) -> None:
     parts = data.split(":")
     if len(parts) != ACTION_PART_COUNT:
         await query.answer()
@@ -180,7 +173,7 @@ async def handle_action_callback(query, data: str, user_id: int | str, update: U
         return
 
     LOGGER.info("Applied policy for %s (user=%s, action=%s)", name, user_id, action)
-    await edit_or_reply_device_menu(update, f"{result}\n\n🔄 Select a device:")
+    await edit_device_menu(query, f"{result}\n\n🔄 Select a device:")
 
 
 async def handle_start(update: Update, _: ContextTypes.DEFAULT_TYPE) -> None:
@@ -229,7 +222,7 @@ async def handle_callback(update: Update, _: ContextTypes.DEFAULT_TYPE) -> None:
     data = query.data or ""
 
     if data == "back":
-        await handle_back_callback(query, user_id, update)
+        await handle_back_callback(query, user_id)
         return
 
     if data.startswith("device:"):
@@ -237,21 +230,18 @@ async def handle_callback(update: Update, _: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     if data.startswith("action:"):
-        await handle_action_callback(query, data, user_id, update)
+        await handle_action_callback(query, data, user_id)
 
 
-def build_application(include_handlers: bool = True) -> Application:
+def build_application() -> Application:
     application = Application.builder().token(BOT_TOKEN).build()
-
-    if include_handlers:
-        allowed_filter = filters.User(ALLOWED_USER_IDS)
-        application.add_handler(CommandHandler("start", handle_start, filters=allowed_filter))
-        application.add_handler(
-            MessageHandler(allowed_filter & filters.TEXT & ~filters.COMMAND, handle_text)
-        )
-        application.add_handler(MessageHandler(~allowed_filter & filters.TEXT, handle_unauthorized))
-        application.add_handler(CallbackQueryHandler(handle_callback))
-
+    allowed_filter = filters.User(ALLOWED_USER_IDS)
+    application.add_handler(CommandHandler("start", handle_start, filters=allowed_filter))
+    application.add_handler(
+        MessageHandler(allowed_filter & filters.TEXT & ~filters.COMMAND, handle_text)
+    )
+    application.add_handler(MessageHandler(~allowed_filter & filters.TEXT, handle_unauthorized))
+    application.add_handler(CallbackQueryHandler(handle_callback))
     return application
 
 

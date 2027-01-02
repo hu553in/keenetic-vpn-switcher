@@ -28,11 +28,15 @@ check-deps:
 
 .PHONY: check-vulns
 check-vulns:
-	uv tool run --python '>=3.13' --exclude-newer 3d --no-build 'pysentry-rs>=0.5.1' .
+	uv run --locked pysentry-rs .
 
 .PHONY: check-config
 check-config:
 	env -i PATH="$$PATH" HOME="$$HOME" uv run --locked --no-dev --env-file .env.example python -c 'import config'
+
+.PHONY: test
+test:
+	uv run --locked pytest
 
 .PHONY: check-static
 check-static: lint check-types check-deps check-config
@@ -44,7 +48,7 @@ check-static-fix: lint-fix
 	$(MAKE) check-static
 
 .PHONY: check
-check: check-static check-vulns
+check: check-static check-vulns test
 
 .PHONY: check-fix
 check-fix: lint-fix
